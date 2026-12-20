@@ -1567,7 +1567,7 @@
 
             list.innerHTML = state.questions.map((q, i) => {
                 const isMulti = q.type === 'MCQ' && (q.correctAnswer || '').split(',').filter(Boolean).length > 1;
-                const typeLabel = q.type === 'MCQ' ? (isMulti ? 'MCQ · MULTI' : 'MCQ') : 'MATCH';
+                const typeLabel = q.type === 'MCQ' ? (isMulti ? 'MCQ · MULTI' : 'MCQ') : q.type === 'FillInTheBlanks' ? 'FILL' : 'MATCH';
                 const correctLine = q.type === 'MCQ'
                     ? `<br><small style="color: #94a3b8;">Correct: ${q.correctAnswer}</small>`
                     : '';
@@ -1814,6 +1814,17 @@
                     qType = qType.toUpperCase().trim();
 
                     console.log('📝 Row', i + 1, '- Type:', qType, 'Title:', row['Module Title']);
+                    if (qType.replace(/[\s_-]/g, '').startsWith('FILL')) {
+                        const fq = (row['Question'] || '').toString().trim();
+                        const fa = (row['Correct Answer'] || row['Correct Option'] || '').toString().trim();
+                        if (fq && fa) {
+                            state.questions.push({ type: 'FillInTheBlanks', moduleTitle: (row['Module Title'] || state.selectedChapter || 'Untitled').toString().trim(), question: fq,
+                                optionA: (row['Option A'] || '').toString().trim(), optionB: (row['Option B'] || '').toString().trim(), optionC: (row['Option C'] || '').toString().trim(), optionD: (row['Option D'] || '').toString().trim(),
+                                correctAnswer: fa, explanation: (row['Explanation'] || '').toString().trim(), teaching: (row['Teaching Notes'] || row['Teaching'] || '').toString().trim() });
+                            validCount++;
+                        } else { invalidCount++; progressStatus.innerHTML += `<div class="status-message warning">Row ${i + 1}: Fill in the Blanks needs Question and Correct Answer</div>`; }
+                        continue;
+                    }
 
                     if (qType.includes('MCQ') || qType.includes('MULTIPLE')) {
                         // MCQ Question
@@ -1996,10 +2007,11 @@
                     [''],
                     ['HOW TO USE'],
                     [''],
-                    ['1. Column: Question Type', 'Enter MCQ or MatchTheFollowing (no spaces)'],
+                    ['1. Column: Question Type', 'Enter MCQ, MatchTheFollowing or FillInTheBlanks (no spaces)'],
                     ['2. Column: Module Title', 'Name of the chapter/section (required)'],
                     ['3. MCQ Questions', 'Fill: Question, Option A/B/C/D, Correct Answer'],
                     ['4. Match Questions', 'Fill: Question, Left 1, Right 1, Left 2, Right 2, etc.'],
+            ['4b. Fill in the Blanks', 'Fill: Question and Correct Answer (the word, or a letter A-D). Option A-D are optional; leave them empty for typed answers'],
                     ['5. Optional Columns', 'Chapter Description, Subtopics, Teaching Notes, Explanation'],
                     [''],
                     ['MULTI-SELECT MCQs (new)'],
